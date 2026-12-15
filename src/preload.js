@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('netStudy', {
   platform: process.platform,
-  fetchPassage: (passage) => ipcRenderer.invoke('bible:fetch', passage),
+  fetchPassage: (passage, translation, referenceInfo) => ipcRenderer.invoke('bible:fetch', passage, translation, referenceInfo),
   searchCached: (term) => ipcRenderer.invoke('bible:search', term),
   loadState: () => ipcRenderer.invoke('state:load'),
   saveState: (state) => ipcRenderer.invoke('state:save', state),

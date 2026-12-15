@@ -16,7 +16,8 @@ function defaults() {
     serif: true,
     columnWidth: 720,
     lastQuery: 'John 1',
-    appearance: 'system'
+    appearance: 'system',
+    translation: 'NET'
   };
 }
 
@@ -81,7 +82,8 @@ function coerce(raw) {
     serif: typeof raw.serif === 'boolean' ? raw.serif : base.serif,
     columnWidth: num(raw.columnWidth, base.columnWidth, 520, 900),
     lastQuery: typeof raw.lastQuery === 'string' && raw.lastQuery.trim() ? raw.lastQuery : base.lastQuery,
-    appearance: ['system', 'light', 'dark'].includes(raw.appearance) ? raw.appearance : base.appearance
+    appearance: ['system', 'light', 'dark'].includes(raw.appearance) ? raw.appearance : base.appearance,
+    translation: ['NET', 'BSB'].includes(raw.translation) ? raw.translation : base.translation
   };
 }
 

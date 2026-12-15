@@ -32,6 +32,8 @@ lists (`John 3:16-17; Psalms 23`).
 - **Keyword search over the cache** — type a word or phrase in the search field and it
   searches every passage you've already opened (all words must match, case-insensitive).
   Arrow keys move through results, Enter opens the verse and scrolls to it.
+- **NET / BSB slider** — switch in reading settings between the online NET Bible and
+  a locally bundled Berean Standard Bible (BSB), which reads entirely offline.
 - Light / dark / system appearance, adjustable size, column width, serif toggle.
 
 ## Run it
@@ -43,8 +45,8 @@ npm start
 
 ## Install on Windows
 
-Grab `NET-Study-Setup-1.0.1-x64.exe` from
-[Releases](https://github.com/occiderunt/netstudy-windows/releases/latest) and run it
+Grab `NET-Study-Setup-1.0.2-x64.exe` from
+[Releases](https://github.com/NET-Study/netstudy-electron/releases/latest) and run it
 (Windows 10/11, 64-bit). The installer is unsigned, so SmartScreen may show
 "Windows protected your PC" — choose **More info**, then **Run anyway**.
 
@@ -87,7 +89,8 @@ Notes, highlights, bookmarks, history and preferences are stored locally:
 - Linux: `~/.config/NET Study/state.json`
 
 Passage cache lives in `passages/` beside it. Nothing is sent anywhere except the
-passage reference to `labs.bible.org`.
+passage reference to `labs.bible.org`; the BSB text is bundled in the app
+(`resources/bsb.json`) and never touches the network.
 
 ## Project layout
 
@@ -112,5 +115,6 @@ requests, persistence and theming:
 ## Attribution
 
 Scripture text is the **New English Translation (NET Bible)**, © Biblical Studies
-Press, served through the public NET Bible API at `labs.bible.org`. This app is an
-unofficial reader and is not affiliated with Bible.org.
+Press, served through the public NET Bible API at `labs.bible.org`, and the
+**Berean Standard Bible (BSB)**, © The Bible Hub, bundled locally from USJ files.
+This app is an unofficial reader and is not affiliated with Bible.org or Bible Hub.

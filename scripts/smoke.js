@@ -26,13 +26,13 @@ function check(name, ok, detail) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 app.whenReady().then(async () => {
-  ipcMain.handle('bible:fetch', (_e, passage) => fetchPassage(passage));
+  ipcMain.handle('bible:fetch', (_e, passage, translation, referenceInfo) => fetchPassage(passage, translation, referenceInfo));
   ipcMain.handle('bible:search', (_e, term) => searchCached(term));
   ipcMain.handle('state:load', () => loadState());
   ipcMain.handle('state:save', (_e, state) => saveState(state));
   ipcMain.handle('clipboard:write', (_e, text) => { clipboard.writeText(String(text)); return true; });
   ipcMain.handle('theme:set', () => true);
-  ipcMain.handle('app:info', () => ({ platform: process.platform, version: '1.0.1' }));
+  ipcMain.handle('app:info', () => ({ platform: process.platform, version: '1.0.2' }));
 
   const win = new BrowserWindow({
     width: 1200,
@@ -214,6 +214,54 @@ app.whenReady().then(async () => {
   })()`);
   await wait(2200);
   await win.webContents.capturePage().then((img) => fs.writeFileSync(path.join(OUT, 'dark-john.png'), img.toPNG()));
+
+  // BSB offline slider
+  await js(`document.getElementById('btn-settings').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  await wait(200);
+  await js(`(() => {
+    const slider = document.getElementById('set-version');
+    slider.value = '1';
+    slider.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await wait(500);
+  state = await js(`({
+    value: document.getElementById('version-value').textContent,
+    label: document.getElementById('doc-sub').textContent
+  })`);
+  check('BSB slider switches version', state.value === 'Berean Standard Bible' && state.label === 'Berean Standard Bible', JSON.stringify(state));
+
+  await js(`(() => {
+    const input = document.getElementById('search-input');
+    input.value = 'John 3:16';
+    input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  })()`);
+  await wait(500);
+  state = await js(`({
+    title: document.getElementById('doc-title').textContent,
+    text: document.querySelector('.verse-text')?.textContent || '',
+    label: document.getElementById('doc-sub').textContent
+  })`);
+  check('BSB reads John 3:16 offline',
+    state.title === 'John 3:16' && /For God so loved the world/.test(state.text) && state.label === 'Berean Standard Bible',
+    JSON.stringify(state).slice(0, 160));
+
+  await js(`(() => {
+    const input = document.getElementById('search-input');
+    input.value = 'Jude';
+    input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  })()`);
+  await wait(500);
+  state = await js(`({ rows: document.querySelectorAll('.verse-row').length, title: document.getElementById('doc-title').textContent })`);
+  check('BSB single-chapter Jude loads whole book', state.rows === 25, JSON.stringify(state));
+
+  await js(`document.getElementById('btn-settings').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+  await wait(200);
+  await js(`(() => {
+    const slider = document.getElementById('set-version');
+    slider.value = '0';
+    slider.dispatchEvent(new Event('input',{bubbles:true}));
+  })()`);
+  await wait(300);
 
   const errors = logs.filter((line) => line.startsWith('3:') || /error/i.test(line));
   check('no console errors', errors.length === 0, errors.join(' | '));

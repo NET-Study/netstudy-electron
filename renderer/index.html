@@ -21,7 +21,7 @@
         </div>
         <div class="brand">
           <div class="brand-name">NET Study</div>
-          <div class="brand-sub">New English Translation</div>
+          <div class="brand-sub" id="brand-sub">New English Translation</div>
         </div>
       </div>
 
@@ -37,7 +37,7 @@
         <button class="soft-btn" id="btn-random-foot">
           <span data-icon="shuffle"></span> Random
         </button>
-        <span class="version" title="NET Study for Windows">v1.0.1</span>
+        <span class="version" title="NET Study for Windows">v1.0.2</span>
       </div>
     </aside>
 
@@ -89,6 +89,15 @@
 
       <div class="settings hidden" id="settings">
         <div class="settings-title">Reading</div>
+
+        <div class="setting">
+          <div class="setting-head"><span>Bible version</span><span class="setting-value" id="version-value">New English Translation</span></div>
+          <div class="slider-row">
+            <span class="slider-a" id="version-net">NET</span>
+            <input type="range" id="set-version" min="0" max="1" step="1" value="0">
+            <span class="slider-a" id="version-bsb">BSB</span>
+          </div>
+        </div>
 
         <div class="setting">
           <div class="setting-head"><span>Text size</span><span class="setting-value" id="size-value">19 pt</span></div>

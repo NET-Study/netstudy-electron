@@ -109,7 +109,11 @@ async function request(passage) {
   throw new BibleError('No verses came back for that reference.');
 }
 
-async function fetchPassage(passage) {
+async function fetchPassage(passage, translation = 'NET', referenceInfo = null) {
+  if (translation === 'BSB') {
+    return fetchBsb(passage, referenceInfo);
+  }
+
   const key = String(passage || '').trim();
   if (!key) return { ok: false, error: 'That reference doesn\u2019t look quite right.' };
 
@@ -127,6 +131,110 @@ async function fetchPassage(passage) {
       return { ok: true, verses: cached, cached: true };
     }
     return { ok: false, error: error.message || 'Something went wrong.' };
+  }
+}
+
+// MARK: - Local Berean Standard Bible
+
+let bsbBooks = null;
+let bsbRefs = null;
+
+function loadBsb() {
+  if (bsbBooks) return bsbBooks;
+  const file = path.join(__dirname, '..', 'resources', 'bsb.json');
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!parsed || typeof parsed.books !== 'object') throw new BibleError('The local BSB text file couldn\u2019t be read.');
+  bsbBooks = parsed.books;
+  return bsbBooks;
+}
+
+function bsbReferenceFromInfo(info) {
+  if (!info || !info.book) return null;
+  const book = NETBible.bookNamed(info.book);
+  if (!book) return null;
+  return new NETBible.Reference(book, Number(info.chapter) || 1, info.verseStart, info.verseEnd);
+}
+
+function bsbVersesForReference(ref) {
+  const books = loadBsb();
+  const chapters = books[ref.book.name];
+  const chapter = chapters && chapters[String(ref.chapter)];
+  if (!chapter) throw new BibleError('No verses came back for that reference.');
+
+  const start = ref.verseStart == null ? -Infinity : ref.verseStart;
+  const end = ref.verseEnd != null ? ref.verseEnd : (ref.verseStart != null ? ref.verseStart : Infinity);
+
+  return Object.keys(chapter)
+    .map(Number)
+    .filter((n) => Number.isFinite(n) && n >= start && n <= end)
+    .sort((a, b) => a - b)
+    .map((n) => ({ bookname: ref.book.name, chapter: String(ref.chapter), verse: String(n), text: String(chapter[String(n)] || '') }))
+    .filter((verse) => verse.text);
+}
+
+function bsbAllRefs() {
+  if (bsbRefs) return bsbRefs;
+  const books = loadBsb();
+  const refs = [];
+  for (const book of NETBible.BOOKS) {
+    const chapters = books[book.name];
+    if (!chapters) continue;
+    for (const chapterKey of Object.keys(chapters).map(Number).filter(Number.isFinite).sort((a, b) => a - b)) {
+      const chapter = chapters[String(chapterKey)] || {};
+      for (const verseKey of Object.keys(chapter).map(Number).filter(Number.isFinite).sort((a, b) => a - b)) {
+        if (chapter[String(verseKey)]) refs.push({ book: book.name, chapter: String(chapterKey), verse: String(verseKey) });
+      }
+    }
+  }
+  bsbRefs = refs;
+  return refs;
+}
+
+function bsbVerseAt(ref) {
+  const chapter = loadBsb()[ref.book] && loadBsb()[ref.book][ref.chapter];
+  const text = chapter && chapter[ref.verse];
+  if (!text) throw new BibleError('No verses came back for that reference.');
+  return { bookname: ref.book, chapter: ref.chapter, verse: ref.verse, text: String(text) };
+}
+
+function fetchBsb(passage, referenceInfo) {
+  const key = String(passage || '').trim();
+  if (!key) return { ok: false, error: 'That reference doesn\u2019t look quite right.' };
+
+  try {
+    if (key === 'votd') {
+      const refs = bsbAllRefs();
+      if (!refs.length) throw new BibleError('No verses came back for that reference.');
+      const now = new Date();
+      const start = new Date(now.getFullYear(), 0, 0);
+      const day = Math.floor((now - start) / 86400000);
+      return { ok: true, verses: [bsbVerseAt(refs[(day - 1 + refs.length) % refs.length])] };
+    }
+
+    if (key === 'random') {
+      const refs = bsbAllRefs();
+      if (!refs.length) throw new BibleError('No verses came back for that reference.');
+      return { ok: true, verses: [bsbVerseAt(refs[Math.floor(Math.random() * refs.length)])] };
+    }
+
+    let refs = [];
+    const explicit = bsbReferenceFromInfo(referenceInfo);
+    if (explicit) {
+      refs = [explicit];
+    } else if (key.includes(';')) {
+      refs = key.split(';').map((part) => NETBible.parseReference(part.trim())).filter(Boolean);
+    } else {
+      const parsed = NETBible.parseReference(key);
+      if (parsed) refs = [parsed];
+    }
+    if (!refs.length) throw new BibleError('That reference doesn\u2019t look quite right.');
+
+    const verses = [];
+    for (const ref of refs) verses.push(...bsbVersesForReference(ref));
+    if (!verses.length) throw new BibleError('No verses came back for that reference.');
+    return { ok: true, verses };
+  } catch (error) {
+    return { ok: false, error: error.message || 'The local BSB text isn\u2019t available.' };
   }
 }
 

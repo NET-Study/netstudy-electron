@@ -37,8 +37,18 @@ const DEFAULTS = {
   serif: true,
   columnWidth: 720,
   lastQuery: 'John 1',
-  appearance: 'system'
+  appearance: 'system',
+  translation: 'NET'
 };
+
+const TRANSLATIONS = {
+  NET: { short: 'NET', name: 'New English Translation', bible: 'NET Bible' },
+  BSB: { short: 'BSB', name: 'Berean Standard Bible', bible: 'BSB' }
+};
+
+function translationInfo() {
+  return TRANSLATIONS[saved.translation] || TRANSLATIONS.NET;
+}
 
 let saved = { ...DEFAULTS };
 
@@ -172,7 +182,8 @@ function snapshot() {
     serif: saved.serif,
     columnWidth: saved.columnWidth,
     lastQuery: ref ? ref.apiQuery() : (ui.query ? ui.query.raw : saved.lastQuery),
-    appearance: saved.appearance
+    appearance: saved.appearance,
+    translation: saved.translation
   };
 }
 
@@ -206,7 +217,14 @@ async function load(query, record = true) {
   ui.copied = false;
   renderReader();
 
-  const result = await bridge.fetchPassage(query.apiPassage());
+  const refForRequest = query.reference();
+  const referenceInfo = refForRequest ? {
+    book: refForRequest.book.name,
+    chapter: refForRequest.chapter,
+    verseStart: refForRequest.verseStart,
+    verseEnd: refForRequest.verseEnd
+  } : null;
+  const result = await bridge.fetchPassage(query.apiPassage(), saved.translation, referenceInfo);
   if (token !== loadToken) return;
 
   if (result && result.ok) {
@@ -229,7 +247,7 @@ async function load(query, record = true) {
 }
 
 async function loadVotd() {
-  const result = await bridge.fetchPassage('votd');
+  const result = await bridge.fetchPassage('votd', saved.translation);
   if (result && result.ok) {
     ui.votd = result.verses.map(toVerse);
     if (!ui.verses.length) renderReader();
@@ -278,12 +296,15 @@ function renderHeader() {
   const q = ui.query;
   $('doc-title').textContent = q ? q.title() : 'NET Study';
 
-  let sub = 'New English Translation';
+  const version = translationInfo();
+  let sub = version.name;
   if (q) {
-    if (q.kind === 'votd') sub = 'NET Bible \u00b7 Verse of the Day';
-    else if (q.kind === 'random') sub = 'NET Bible \u00b7 Random';
+    if (q.kind === 'votd') sub = `${version.bible} \u00b7 Verse of the Day`;
+    else if (q.kind === 'random') sub = `${version.bible} \u00b7 Random`;
   }
   $('doc-sub').textContent = sub;
+  const brandSub = $('brand-sub');
+  if (brandSub) brandSub.textContent = version.name;
 
   const ref = q && q.reference();
   $('btn-prev').disabled = !(ref && ref.previousChapter());
@@ -608,6 +629,15 @@ function renderSettings() {
 
   $('size-value').textContent = `${Math.round(saved.fontSize)} pt`;
   $('width-value').textContent = String(Math.round(saved.columnWidth));
+
+  const version = $('set-version');
+  const versionValue = $('version-value');
+  if (version) version.value = saved.translation === 'BSB' ? '1' : '0';
+  if (versionValue) versionValue.textContent = translationInfo().name;
+  const netLabel = $('version-net');
+  const bsbLabel = $('version-bsb');
+  if (netLabel) netLabel.classList.toggle('active', saved.translation !== 'BSB');
+  if (bsbLabel) bsbLabel.classList.toggle('active', saved.translation === 'BSB');
 
   document.querySelectorAll('#set-appearance .seg-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.appearance === saved.appearance);
@@ -1049,6 +1079,17 @@ function bindStatic() {
   });
 
   // settings controls
+  $('set-version').addEventListener('input', (event) => {
+    const next = Number(event.target.value) >= 0.5 ? 'BSB' : 'NET';
+    if (next === saved.translation) return;
+    saved.translation = next;
+    persist();
+    renderSettings();
+    renderHeader();
+    if (ui.query) load(ui.query, false);
+    loadVotd();
+  });
+
   $('set-size').addEventListener('input', (event) => {
     saved.fontSize = Number(event.target.value);
     applyReadingPrefs();

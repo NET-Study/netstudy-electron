@@ -82,7 +82,7 @@ function showAbout() {
     type: 'info',
     title: 'About NET Study',
     message: `NET Study ${app.getVersion()}`,
-    detail: 'A quiet reader for the New English Translation.\n\nScripture text is the NET Bible, \u00a9 Biblical Studies Press, served through the public API at labs.bible.org. This is an unofficial reader and is not affiliated with Bible.org.\n\nNotes, highlights and bookmarks stay on this computer.',
+    detail: 'A quiet reader for the NET Bible and the Berean Standard Bible.\n\nScripture text is the NET Bible, \u00a9 Biblical Studies Press, served through the public API at labs.bible.org, and the Berean Standard Bible, bundled locally for offline reading. This is an unofficial reader and is not affiliated with Bible.org or Bible Hub.\n\nNotes, highlights and bookmarks stay on this computer.',
     buttons: ['OK'],
     noLink: true
   });
@@ -148,7 +148,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
-    ipcMain.handle('bible:fetch', (_event, passage) => fetchPassage(passage));
+    ipcMain.handle('bible:fetch', (_event, passage, translation, referenceInfo) => fetchPassage(passage, translation, referenceInfo));
     ipcMain.handle('bible:search', (_event, term) => searchCached(term));
     ipcMain.handle('state:load', () => loadState());
     ipcMain.handle('state:save', (_event, state) => saveState(state));

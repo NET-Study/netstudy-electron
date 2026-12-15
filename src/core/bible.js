@@ -230,13 +230,17 @@
     return new Reference(bestBook, chapter, verseStart, verseEnd);
   }
 
-  function PassageQuery(raw, kind) {
+  function PassageQuery(raw, kind, explicitReference) {
     this.raw = String(raw);
     this.kind = kind; // 'reference' | 'custom' | 'votd' | 'random'
+    // Keeps the exact reference for chapter navigation, which matters for
+    // single-chapter books where "Jude 1" parses as verse 1.
+    this.explicitReference = explicitReference || null;
   }
 
   PassageQuery.prototype.reference = function () {
     if (this.kind === 'custom' || this.kind === 'votd' || this.kind === 'random') return null;
+    if (this.explicitReference) return this.explicitReference;
     return parseReference(this.raw);
   };
 
@@ -259,7 +263,7 @@
 
   PassageQuery.verseOfTheDay = function () { return new PassageQuery('votd', 'votd'); };
   PassageQuery.random = function () { return new PassageQuery('random', 'random'); };
-  PassageQuery.fromReference = function (ref) { return new PassageQuery(ref.apiQuery(), 'reference'); };
+  PassageQuery.fromReference = function (ref) { return new PassageQuery(ref.apiQuery(), 'reference', ref); };
 
   PassageQuery.userInput = function (text) {
     var trimmed = String(text == null ? '' : text).trim();
